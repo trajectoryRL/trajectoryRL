@@ -1,49 +1,50 @@
-# TrajectoryRL Validator
+# TrajectoryRL validator, v1.0.0: the SN11 follower validator (hanlinai/trajrl, trajrl-validator).
 #
-# Season 1: validator orchestrates trajrl-bench sandbox containers via
-# Docker API.  No embedded agent gateway or mock-tools needed.
+# Since v1.0.0 a validator on this image follows the provider site's signed settlement
+# (https://provider.trajrl.com): it verifies the master signature, re-derives every number with integer math,
+# checks the rails it pins, and sets the weights. The miners' emission is split per verified unit-hour of
+# confidential (TDX) sandbox capacity (rule pool-v1); with no verified supply everything goes to the owner uid,
+# which is what v0.7.8 (BURN_ALL) already set.
+#
+# Watchtower upgrades running validators to this image unchanged: every value the follower needs is either in
+# the operator's existing .env.validator (WALLET_NAME, WALLET_HOTKEY, NETUID, NETWORK) or pinned below.
+# An operator may still override any TRAJRL_* variable.
 #
 # Build (from repo root):
 #   docker build -f docker/Dockerfile.validator -t trajectoryrl-validator .
-#
-# Run:
-#   docker run --network host --env-file .env.validator \
-#     -v /var/run/docker.sock:/var/run/docker.sock \
-#     -v ~/.bittensor/wallets:/root/.bittensor/wallets:ro \
-#     trajectoryrl-validator
-
-FROM python:3.10-slim
+# Run (as docker/docker-compose.validator.yml does):
+#   docker run --env-file .env.validator -v ~/.bittensor/wallets:/root/.bittensor/wallets:ro \
+#     -v trajectoryrl_data:/var/lib/trajectoryrl trajectoryrl-validator
+FROM python:3.12-slim
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends git curl openssh-client && \
+    apt-get install -y --no-install-recommends git && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PYTHONDONTWRITEBYTECODE=1
 
-# ── Python dependencies ─────────────────────────────────────────
-COPY pyproject.toml requirements.txt VERSION ./
-COPY trajectoryrl/ trajectoryrl/
-COPY neurons/ neurons/
-COPY scripts/ scripts/
+# trajrl-validator 0.2.0 (rule pool-v1), pinned to the merged commit of hanlinai/trajrl#8.
+ARG TRAJRL_VALIDATOR_REF=f6a6af3e6b28c9db9075a4e5efa924ec81f01d83
+RUN pip install "trajrl-validator[chain] @ git+https://github.com/hanlinai/trajrl@${TRAJRL_VALIDATOR_REF}"
 
-RUN pip install --no-cache-dir -e .
+COPY VERSION ./
 
-# ── Directories ─────────────────────────────────────────────────
+# Pinned for SN11 production (hanlinai/trajrl docs/validator.md, "Published hotkeys"). Never taken from the
+# provider API: a statement signed by any other key is refused.
+ENV TRAJRL_API=https://provider.trajrl.com \
+    TRAJRL_MASTER_HOTKEY=5F4xLB3qWEG93R2tvyjMBz968k7REBsE2qphnTnHfHSaH9F6 \
+    TRAJRL_OWNER_HOTKEY=5ECzcM7sixWNEeD6RbpeEHW1YcYMFejwHuvDBgQxVSjGyrMS \
+    TRAJRL_STATE_FILE=/var/lib/trajectoryrl/trajrl-validator-state.json \
+    TRAJRL_HEARTBEAT_FILE=/var/lib/trajectoryrl/trajrl-heartbeat \
+    WALLET_NAME=validator \
+    WALLET_HOTKEY=default \
+    NETUID=11 \
+    NETWORK=finney
+
 RUN mkdir -p /var/lib/trajectoryrl
-
-# ── Entrypoint ──────────────────────────────────────────────────
 COPY docker/entrypoint-validator.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-# ── Environment defaults ────────────────────────────────────────
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV WALLET_NAME=validator
-ENV WALLET_HOTKEY=default
-ENV NETUID=11
-ENV NETWORK=finney
-ENV EVAL_INTERVAL_BLOCKS=1200
-ENV WEIGHT_INTERVAL_BLOCKS=360
-ENV INACTIVITY_BLOCKS=14400
-ENV LOG_LEVEL=INFO
-
+HEALTHCHECK --interval=60s --timeout=10s --start-period=180s CMD trajrl-health
 ENTRYPOINT ["/entrypoint.sh"]
