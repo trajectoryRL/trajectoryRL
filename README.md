@@ -1,5 +1,14 @@
 # TrajectoryRL
 
+> [!IMPORTANT]
+> **This project has moved to [hanlinai/trajrl](https://github.com/hanlinai/trajrl).** SN11 now pays miners for
+> verified confidential (Intel TDX) sandbox capacity: the provider site (https://provider.trajrl.com) settles each
+> tempo and signs it, and validators follow that settlement. From **v1.0.0** this repository's validator image
+> (`ghcr.io/trajectoryrl/trajectoryrl:latest`) runs that follower validator, so a validator with watchtower is
+> upgraded with no change to its `.env.validator`. Validator documentation, the published hotkeys and the
+> statement spec are in [hanlinai/trajrl](https://github.com/hanlinai/trajrl) (`docs/validator.md`). The rest of
+> this README describes the earlier competition (Season 2) and is kept for the record.
+
 > **Bittensor Subnet 11.** Season 2 (the transition season) is live: miners compete on **fusion policies**, programs
 > that decide, per request, which open-weight models on Engy answer an agent and in what combination. Where SN11 goes
 > next is an open protocol for verifiable environments: [docs/ROADMAP.md](docs/ROADMAP.md).
