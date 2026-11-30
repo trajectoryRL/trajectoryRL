@@ -1,4 +1,4 @@
-# TrajectoryRL validator, v1.0.0: the SN11 follower validator (hanlinai/trajrl, trajrl-validator).
+# TrajectoryRL validator, v1.0.x: the SN11 follower validator (hanlinai/trajrl, trajrl-validator).
 #
 # Since v1.0.0 a validator on this image follows the provider site's signed settlement
 # (https://provider.trajrl.com): it verifies the master signature, re-derives every number with integer math,
@@ -24,8 +24,8 @@ RUN apt-get update && \
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PYTHONDONTWRITEBYTECODE=1
 
-# trajrl-validator 0.2.0 (rule pool-v1), pinned to the merged commit of hanlinai/trajrl#8.
-ARG TRAJRL_VALIDATOR_REF=f6a6af3e6b28c9db9075a4e5efa924ec81f01d83
+# trajrl-validator 1.0.1 (rule pool-v1), pinned to the merged commit of hanlinai/trajrl#9.
+ARG TRAJRL_VALIDATOR_REF=2e44fe22bf78761c6e655464ce11a3b9ec54c2cb
 RUN pip install "trajrl-validator[chain] @ git+https://github.com/hanlinai/trajrl@${TRAJRL_VALIDATOR_REF}"
 
 COPY VERSION ./

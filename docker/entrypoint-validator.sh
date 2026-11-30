@@ -16,6 +16,8 @@ net="${net%%#*}"
 net="$(echo "$net" | xargs)"
 export TRAJRL_NETWORK="${TRAJRL_NETWORK:-${net:-finney}}"
 
+# The release version is reported in heartbeats and the provider's validator roster (one number: this image's).
+export TRAJRL_VALIDATOR_VERSION="${TRAJRL_VALIDATOR_VERSION:-$(cat /app/VERSION)}"
 mkdir -p "$(dirname "$TRAJRL_STATE_FILE")"
 log "TrajectoryRL validator $(cat /app/VERSION) (SN11 follower: trajrl-validator)"
 log "wallet=${TRAJRL_WALLET}/${TRAJRL_HOTKEY} netuid=${TRAJRL_NETUID} network=${TRAJRL_NETWORK} api=${TRAJRL_API}"
