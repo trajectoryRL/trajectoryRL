@@ -1,10 +1,13 @@
-# TrajectoryRL validator, v1.0.x: the SN11 follower validator (hanlinai/trajrl, trajrl-validator).
+# Stator (SN11, formerly TrajectoryRL) validator, v1.1.x: the SN11 follower validator (hanlinai/stator, trajrl-validator).
 #
 # Since v1.0.0 a validator on this image follows the provider site's signed settlement
-# (https://provider.trajrl.com): it verifies the master signature, re-derives every number with integer math,
+# (https://provider.stator.io): it verifies the master signature, re-derives every number with integer math,
 # checks the rails it pins, and sets the weights. The miners' emission is split per verified unit-hour of
 # confidential (TDX) sandbox capacity (rule pool-v1); with no verified supply everything goes to the owner uid,
 # which is what v0.7.8 (BURN_ALL) already set.
+#
+# v1.1.0 accepts rails v2 and rails v3. With rails v3 the miners' pool is 10% of the emission and the rest goes to
+# the owner uid; nothing changes until the provider site publishes rails v3.
 #
 # Watchtower upgrades running validators to this image unchanged: every value the follower needs is either in
 # the operator's existing .env.validator (WALLET_NAME, WALLET_HOTKEY, NETUID, NETWORK) or pinned below.
@@ -24,15 +27,15 @@ RUN apt-get update && \
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PYTHONDONTWRITEBYTECODE=1
 
-# trajrl-validator 1.0.1 (rule pool-v1), pinned to the merged commit of hanlinai/trajrl#9.
-ARG TRAJRL_VALIDATOR_REF=2e44fe22bf78761c6e655464ce11a3b9ec54c2cb
-RUN pip install "trajrl-validator[chain] @ git+https://github.com/hanlinai/trajrl@${TRAJRL_VALIDATOR_REF}"
+# trajrl-validator 1.1.0 (rule pool-v1, rails v2 and v3), pinned to the merged commit of hanlinai/stator#18.
+ARG TRAJRL_VALIDATOR_REF=5695c8bfb9c42c0d2106bcf900ca9544b9eb7fa8
+RUN pip install "trajrl-validator[chain] @ git+https://github.com/hanlinai/stator@${TRAJRL_VALIDATOR_REF}"
 
 COPY VERSION ./
 
-# Pinned for SN11 production (hanlinai/trajrl docs/validator.md, "Published hotkeys"). Never taken from the
+# Pinned for SN11 production (hanlinai/stator docs/validator.md, "Published hotkeys"). Never taken from the
 # provider API: a statement signed by any other key is refused.
-ENV TRAJRL_API=https://provider.trajrl.com \
+ENV TRAJRL_API=https://provider.stator.io \
     TRAJRL_MASTER_HOTKEY=5F4xLB3qWEG93R2tvyjMBz968k7REBsE2qphnTnHfHSaH9F6 \
     TRAJRL_OWNER_HOTKEY=5ECzcM7sixWNEeD6RbpeEHW1YcYMFejwHuvDBgQxVSjGyrMS \
     TRAJRL_STATE_FILE=/var/lib/trajectoryrl/trajrl-validator-state.json \
